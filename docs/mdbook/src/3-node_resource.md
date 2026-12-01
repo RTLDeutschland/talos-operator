@@ -30,4 +30,10 @@ The `status.conditions` field contains a list of conditions representing the cur
 - `Provisioned`: Indicates whether the node has been successfully provisioned with the desired configuration.
 - `ConfigInSync`: Indicates whether the node's configuration is in sync with the desired configuration specified in the Node resource. If `False`, a configuration apply operation will bring it in sync.
 - `KubernetesReady`: Indicates whether the Kubernetes Node is in a ready state. Might be false if CNIs or other components are not up or deployed.
-- `KubernetesNeedsUpdates`: Indicates whether the Kubernetes components on the node need to be updated to match the cluster's desired Kubernetes version.
+- `KubernetesInSync`: Indicates whether the Kubernetes components on the node are in sync with the cluster's desired Kubernetes version.
+- `KubernetesUnschedulable`: Tracks whether the node was intentionally cordoned, such that an Apply does not clear the cordon as part of its un-drain routine.
+
+#### Error & warning conditions
+
+- `NeedsInitialUpdate`: Indicates node was provisioned from an OVA or a prior cloud-reset, and requires an OS update via `kubectl talos apply NODE`.
+- `ConfigDriftDetected`: Indicates when a Node's configuration has changed from the talos-operator's last applied configuration, suggesting external modifications or rollback. Resolvable with `kubectl talos apply NODE`.

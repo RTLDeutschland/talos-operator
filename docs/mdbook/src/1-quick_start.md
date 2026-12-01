@@ -15,6 +15,8 @@ The Talos operator is intended to replace most things you would do with `talosct
 
 It takes ownership of the lifecycle of the resulting resources. Once a Node is provisioned, the Talos operator will continuously monitor it and update its status in the cluster.
 
+Expanded documentation can be found [here for Cluster resources](./4-cluster_resource.md), and [here for Node resources](./3-node_resource.md).
+
 ### Starting operations
 
 Because the Talos operator is architected in a way that does not immediately apply changes to the manifest to the cluster and its nodes, there exists an `operation` key to tell the it to start processing.[^1]
@@ -118,11 +120,13 @@ spec:
 Meaning our new patch hierarchy looks like this:
 
 - Auto-generated base cluster patch containing Cluster FQDN SANs and sane defaults
-- Auto-generated Kubernetes version patch
-- Auto-generated secrets patch (omitted for `Node.Status.EffectiveConfig`)
 - Cluster-level ConfigMap references
 - Cluster-level inline patches
 - Cluster-role-level (control plane or worker) ConfigMaps
 - Cluster-role-level inline patches
 - Node-level ConfigMap references
 - Node-level inline patches
+- Auto-generated node role patch
+- Auto-generated Kubernetes version patch
+- Auto-generated cluster-name label patch (disable via Helm value)
+- Auto-generated hostname patch

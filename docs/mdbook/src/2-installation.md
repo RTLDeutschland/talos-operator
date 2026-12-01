@@ -25,7 +25,7 @@ Helm chart versions should directly correspond to the Talos operator version the
 
 - `features.enableNodeLabel`: (default true), Enables automatic `rtl.de/cluster-name` node label for all managed Kubernetes nodes.
 - `features.enableCrossNamespacePatchRefs`: (default true), Allows operator users to reference patches in other namespaces from Node and Cluster resources via `patchRefs`.
-- `features.enableCrossNamespaceBackupCredentialsRef` (default true), Allows operator users to reference etcd backup credentials (S3 credentials) in other namespaces than the current Cluster resource's namespace.
+- `features.enableCrossNamespaceBackupCredentialsRefs` (default true), Allows operator users to reference etcd backup credentials (S3 credentials) in other namespaces than the current Cluster resource's namespace.
 - `features.enablePProf` (default false), for memory profiling and debugging.
 
 Example:

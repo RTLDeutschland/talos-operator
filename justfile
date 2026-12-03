@@ -82,6 +82,8 @@ bump-version VERSION:
     echo "{{ VERSION }}" > VERSION
     yq -i ".appVersion = \"v{{ VERSION }}\"" helm/Chart.yaml
     yq -i ".version = \"{{ VERSION }}\"" helm/Chart.yaml
+    sed -E -i "s/(.*)--version .+$/\\1--version {{ VERSION }}/" docs/mdbook/src/1-quick_start.md
+    sed -E -i "s/(.*)(v.+)(#kubectl-talos)(.*)/\\1v{{ VERSION }}\\3\\4/" docs/mdbook/src/1-quick_start.md
     sed -i "s/^  --version .*/  --version {{ VERSION }} \\\\/" docs/mdbook/src/2-installation.md
 
 # Build and push release artifacts.

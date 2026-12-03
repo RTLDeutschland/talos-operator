@@ -82,13 +82,16 @@ spec:
               port: 8081
             initialDelaySeconds: 5
             periodSeconds: 10
+          env:
+            - name: GOMEMLIMIT
+              value: 460MiB # 90% of limit
           resources:
             limits:
               cpu: 500m
-              memory: 512Mi # etcd backups on /tmp count towards memory usage
+              memory: 512Mi
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 128Mi
           volumeMounts:
             - name: tmp
               mountPath: /tmp

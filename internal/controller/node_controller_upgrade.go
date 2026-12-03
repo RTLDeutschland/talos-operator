@@ -107,22 +107,26 @@ func (r *NodeReconciler) handleNodeUpgrade(
 	// get running OS version:
 	talosVersion, talosSchematicID, err := getNodeTalosRelease(tCtx, talosClient)
 	if err != nil {
+		timedOut := r.hasPhaseTimedOut(node, cluster)
+		if timedOut {
+			err := r.updateOpStatus(
+				ctx,
+				NodeOperationPhaseFailed,
+				NodeReasonNodeUnreachable,
+				fmt.Sprintf("Node unreachable and phase %s timed out after", opStatus.Phase),
+			)
+			if err != nil {
+				return nil, fmt.Errorf("error updating operation status: %w", err)
+			}
+			return nil, nil
+		}
+
 		// retry if intermittent connection error
-		if strings.HasSuffix(err.Error(), "connect: connection refused") &&
-			time.Since(opStatus.LastTransitionTime.Time) < 5*time.Minute {
+		if strings.HasSuffix(err.Error(), "connect: connection refused") {
 			log.Debug().Err(err).Msg("Temporary connection error, will retry shortly")
 			return &ctrl.Result{RequeueAfter: Requeue5s}, nil
 		}
-
-		if err := r.updateOpStatus(
-			ctx,
-			NodeOperationPhaseFailed,
-			NodeReasonNodeUnreachable,
-			fmt.Sprintf("Failed to get node Talos release: %v", err),
-		); err != nil {
-			return nil, fmt.Errorf("error updating operation status: %w", err)
-		}
-		return nil, nil
+		return nil, fmt.Errorf("failed to get node Talos release: %w", err)
 	}
 
 	// parse desired install image / schematic

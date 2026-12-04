@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v1.1.1 - 2026-11-26
 
-- **Increased** default operator memory limit to 512Mi to account for compressed etcd backups on /tmp.
+- **Increased** default operator memory limit to 512Mi to account for ~~compressed etcd backups on /tmp~~ compression memory overhead.
 - **Fixed** size units.
 
 ## v1.1.0 - 2026-11-25

@@ -144,3 +144,5 @@ These are your admin `kubeconfig`, `talosctl gen secrets`, and the `talosconfig`
 At this point, your cluster is up and running. Have a look around the `kubectl talos` interface and [you'll find many useful features](./5.1-kubectl_plugin.md), like the `dashboard` command mentioned above.
 
 You can also directly run `kubectl` against the new cluster: `kubectl talos kubectl athena -- kubectl get nodes -o wide`. This is fetching the `kubeconfig` secret on demand and running a new `kubectl` with that kubeconfig.
+
+For more operator-side features, have a look at [cluster options](./4-cluster_resource.md#specoptions).

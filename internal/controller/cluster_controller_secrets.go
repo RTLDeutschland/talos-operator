@@ -2,28 +2,28 @@ package controller
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"time"
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
-	"github.com/samber/lo"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/tools/clientcmd"
+	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-// secretMutator is a struct we use to genericize secret generation and updating logic, see cluster reconciler.
+const lastRefreshTimeAnnotation = "last-refresh-time"
+
+// secretMutator is a struct we use to genericize secret generation and updating logic.
 type secretMutator struct {
-	Name      string
-	Namespace string
-	Helper    func(context.Context, *talosv1alpha1.Cluster, *corev1.Secret) error
+	Name                 string
+	Namespace            string
+	CheckFn              func(*corev1.Secret) bool
+	CreateUpdateSecretFn func(context.Context, *talosv1alpha1.Cluster, *corev1.Secret) error
 }
 
 // errNothingToDoHere is a sentinel error used to indicate that the mutate function can't do anything here yet, so the caller should just return and wait for the next reconciliation loop.
@@ -45,13 +45,73 @@ func (r *ClusterReconciler) getFirstProvisionedControllerNode(
 	return &nodes[0], nil
 }
 
+// checkLastRefresh checks if the last-refresh-time was more than 24h ago, or if the annotation is missing.
+func checkLastRefresh(secret *corev1.Secret) bool {
+	if secret.Annotations == nil {
+		return true
+	}
+	if ts, ok := secret.Annotations[lastRefreshTimeAnnotation]; ok {
+		lastRefreshTime, err := time.Parse(time.RFC3339, ts)
+		if err == nil && time.Since(lastRefreshTime) < 24*time.Hour {
+			return false
+		}
+	}
+	return true
+}
+
+// reconcileSecrets reconciles all Cluster-managed secrets.
+func (r *ClusterReconciler) reconcileSecrets(
+	ctx context.Context,
+	cluster *talosv1alpha1.Cluster,
+) error {
+	secretMutators := []secretMutator{
+		{
+			Name:                 "kubeconfig",
+			Namespace:            cluster.Namespace,
+			CheckFn:              checkLastRefresh,
+			CreateUpdateSecretFn: r.mutateKubeconfigSecret,
+		},
+		{
+			Name:                 "talosconfig",
+			Namespace:            cluster.Namespace,
+			CheckFn:              checkLastRefresh,
+			CreateUpdateSecretFn: r.mutateTalosconfigSecret,
+		},
+	}
+
+	argoCDSecret := cluster.Spec.Options.ArgoCDSecret
+	argoCDSecretEnabled := ptr.Deref(argoCDSecret.Enabled, false)
+	if argoCDSecretEnabled {
+		secretMutators = append(secretMutators, secretMutator{
+			Name: fmt.Sprintf(
+				"%s-argocd-cluster",
+				cluster.Namespace,
+			), // cluster name is still prepended to this...
+			Namespace:            argoCDSecret.Namespace,
+			CheckFn:              checkLastRefresh,
+			CreateUpdateSecretFn: r.mutateArgoCDSecret,
+		})
+	}
+
+	for _, sm := range secretMutators {
+		if err := r.updateSecret(ctx, cluster, sm); err != nil {
+			return fmt.Errorf("error updating %s secret: %w", sm.Name, err)
+		}
+	}
+	return nil
+}
+
 // updateSecret is a helper function that checks if a secret exists and is fresh, and if not, it calls the provided function to generate a new secret and updates it in the cluster.
 func (r *ClusterReconciler) updateSecret(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
-	key client.ObjectKey,
-	mutateFn func(context.Context, *talosv1alpha1.Cluster, *corev1.Secret) error,
+	mutator secretMutator,
 ) error {
+	key := client.ObjectKey{
+		Name:      fmt.Sprintf("%s-%s", cluster.Name, mutator.Name), // <- here
+		Namespace: mutator.Namespace,
+	}
+
 	// fetch the secret:
 	secret := &corev1.Secret{}
 	getErr := r.Get(ctx, key, secret)
@@ -70,16 +130,8 @@ func (r *ClusterReconciler) updateSecret(
 			}
 		}
 	} else {
-		// if secret exists and it's fresh:
-		if secret.Annotations == nil {
-			secret.Annotations = make(map[string]string)
-		}
-		if ts, ok := secret.Annotations["last-refresh-time"]; ok {
-			lastRefreshTime, err := time.Parse(time.RFC3339, ts)
-			if err == nil && time.Since(lastRefreshTime) < 24*time.Hour {
-				// secret is fresh, no need to regenerate
-				return nil
-			}
+		if mutator.CheckFn(secret) {
+			return nil
 		}
 	}
 
@@ -87,7 +139,7 @@ func (r *ClusterReconciler) updateSecret(
 	if secret.Annotations == nil {
 		secret.Annotations = make(map[string]string)
 	}
-	secret.Annotations["last-refresh-time"] = time.Now().Format(time.RFC3339)
+	secret.Annotations[lastRefreshTimeAnnotation] = time.Now().Format(time.RFC3339)
 	// only set an owner reference if the secret is in the same namespace.
 	// otherwise the Kubernetes garbage collector complains and deletes it immediately.
 	if secret.Namespace == cluster.Namespace && len(secret.OwnerReferences) == 0 {
@@ -110,7 +162,7 @@ func (r *ClusterReconciler) updateSecret(
 	}
 
 	// run the mutate helper:
-	err := mutateFn(ctx, cluster, secret)
+	err := mutator.CreateUpdateSecretFn(ctx, cluster, secret)
 	if errors.Is(err, errNothingToDoHere) {
 		// this is a special error that indicates we can't do anything here yet
 		// (e.g. no controller nodes to generate a kubeconfig from),
@@ -196,85 +248,6 @@ func (r *ClusterReconciler) mutateTalosconfigSecret(
 	}
 	secret.Data = map[string][]byte{
 		"talosconfig": talosClientConfigBytes,
-	}
-	return nil
-}
-
-// mutateArgoCDSecret is a helper function that generates an Argo CD secret from the first controller node and updates the provided secret with the new data and annotations.
-func (r *ClusterReconciler) mutateArgoCDSecret(
-	ctx context.Context,
-	cluster *talosv1alpha1.Cluster,
-	secret *corev1.Secret,
-) error {
-	node, err := r.getFirstProvisionedControllerNode(ctx, cluster)
-	if err != nil {
-		return err
-	}
-
-	// generate Argo CD secret data from the first controller node
-	tCtx, talosClient, err := getTalosClient(ctx, r.Client, node, cluster)
-	if err != nil {
-		return err
-	}
-	defer talosClient.Close()
-	kubeconfigBytes, err := talosClient.Kubeconfig(tCtx)
-	if err != nil {
-		return fmt.Errorf("failed to generate kubeconfig: %w", err)
-	}
-
-	// parse kubeconfig:
-	kubeconfig, err := clientcmd.Load(kubeconfigBytes)
-	if err != nil {
-		return fmt.Errorf("failed to parse kubeconfig: %w", err)
-	}
-	if kubeconfig.CurrentContext == "" {
-		return fmt.Errorf("kubeconfig has no current context")
-	}
-
-	// assemble argo CD config data
-	contextData, ok := kubeconfig.Contexts[kubeconfig.CurrentContext]
-	if !ok {
-		return fmt.Errorf("kubeconfig is missing expected context: %s", kubeconfig.CurrentContext)
-	}
-	clusterData, ok1 := kubeconfig.Clusters[contextData.Cluster]
-	authInfoData, ok2 := kubeconfig.AuthInfos[contextData.AuthInfo]
-	if !ok1 || !ok2 {
-		return fmt.Errorf(
-			"kubeconfig is missing expected data: cluster ok: %t, auth info ok: %t",
-			ok1,
-			ok2,
-		)
-	}
-
-	// https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#clusters
-	argoCDConfig := KV{
-		"tlsClientConfig": KV{
-			"caData":   clusterData.CertificateAuthorityData,
-			"certData": authInfoData.ClientCertificateData,
-			"keyData":  authInfoData.ClientKeyData,
-			"insecure": false,
-		},
-	}
-	serializedArgoCDConfig, err := json.Marshal(argoCDConfig)
-	if err != nil {
-		return fmt.Errorf("failed to serialize Argo CD config: %w", err)
-	}
-
-	featureOptions := cluster.Spec.Options.ArgoCDSecret
-
-	if secret.Labels == nil {
-		secret.Labels = make(map[string]string)
-	}
-	if len(featureOptions.ExtraLabels) > 0 {
-		maps.Copy(secret.Labels, featureOptions.ExtraLabels)
-	}
-	secret.Labels["argocd.argoproj.io/secret-type"] = "cluster"
-	secret.Data = map[string][]byte{
-		"name": []byte(
-			lo.CoalesceOrEmpty(featureOptions.ClusterNameOverride, cluster.Name),
-		),
-		"server": []byte(clusterData.Server),
-		"config": serializedArgoCDConfig,
 	}
 	return nil
 }

@@ -178,29 +178,9 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 
 	// update secrets
-	secretHelpers := []secretMutator{
-		{Name: "kubeconfig", Namespace: cluster.Namespace, Helper: r.mutateKubeconfigSecret},
-		{Name: "talosconfig", Namespace: cluster.Namespace, Helper: r.mutateTalosconfigSecret},
-	}
-	argoCDSecret := cluster.Spec.Options.ArgoCDSecret
-	if argoCDSecret.Enabled != nil && *argoCDSecret.Enabled {
-		secretHelpers = append(secretHelpers, secretMutator{
-			Name: fmt.Sprintf(
-				"%s-argocd-cluster",
-				cluster.Namespace,
-			), // cluster name is still prepended to this...
-			Namespace: argoCDSecret.Namespace,
-			Helper:    r.mutateArgoCDSecret,
-		})
-	}
-	for _, sh := range secretHelpers {
-		secretKey := client.ObjectKey{
-			Name:      fmt.Sprintf("%s-%s", cluster.Name, sh.Name), // <- here
-			Namespace: sh.Namespace,
-		}
-		if err := r.updateSecret(ctx, cluster, secretKey, sh.Helper); err != nil {
-			return ctrl.Result{}, fmt.Errorf("error updating %s secret: %w", sh.Name, err)
-		}
+	err = r.reconcileSecrets(ctx, cluster)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("error reconciling secrets: %w", err)
 	}
 
 	// run etcd backups if configured

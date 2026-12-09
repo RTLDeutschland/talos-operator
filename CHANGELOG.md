@@ -5,12 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v1.1.2 - TBD
+## v1.1.2 - 2026-12-09
 
 - **Improved** /etc/os-release fetching during upgrades again. This now respects PhaseTimeout.
 - **Increased** memory request to 128Mi.
 - **Added** default GOMEMLIMIT environment variable set to 460MiB, 90% of the memory limit.
 - **Improved** Cluster Argo CD secret logic: now updates immediately when `extraLabels` are modified.
+- **Updated** dependencies, **cleaned up** code structure, **improved** documentation.
 
 ## v1.1.1 - 2026-11-26
 

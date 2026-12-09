@@ -22,7 +22,7 @@ const lastRefreshTimeAnnotation = "last-refresh-time"
 type secretMutator struct {
 	Name                 string
 	Namespace            string
-	CheckFn              func(*corev1.Secret) bool
+	CheckFn              func(*talosv1alpha1.Cluster, *corev1.Secret) bool // -> should update?
 	CreateUpdateSecretFn func(context.Context, *talosv1alpha1.Cluster, *corev1.Secret) error
 }
 
@@ -46,7 +46,7 @@ func (r *ClusterReconciler) getFirstProvisionedControllerNode(
 }
 
 // checkLastRefresh checks if the last-refresh-time was more than 24h ago, or if the annotation is missing.
-func checkLastRefresh(secret *corev1.Secret) bool {
+func checkLastRefresh(_ *talosv1alpha1.Cluster, secret *corev1.Secret) bool {
 	if secret.Annotations == nil {
 		return true
 	}
@@ -88,7 +88,7 @@ func (r *ClusterReconciler) reconcileSecrets(
 				cluster.Namespace,
 			), // cluster name is still prepended to this...
 			Namespace:            argoCDSecret.Namespace,
-			CheckFn:              checkLastRefresh,
+			CheckFn:              checkArgoCDSecret,
 			CreateUpdateSecretFn: r.mutateArgoCDSecret,
 		})
 	}
@@ -130,7 +130,7 @@ func (r *ClusterReconciler) updateSecret(
 			}
 		}
 	} else {
-		if mutator.CheckFn(secret) {
+		if !mutator.CheckFn(cluster, secret) {
 			return nil
 		}
 	}

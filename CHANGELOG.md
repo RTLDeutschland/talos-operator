@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Improved** /etc/os-release fetching during upgrades again. This now respects PhaseTimeout.
 - **Increased** memory request to 128Mi.
 - **Added** default GOMEMLIMIT environment variable set to 460MiB, 90% of the memory limit.
+- **Improved** Cluster Argo CD secret logic: now updates immediately when `extraLabels` are modified.
 
 ## v1.1.1 - 2026-11-26
 

@@ -394,6 +394,11 @@ func (r *ClusterReconciler) reconcileEtcdBackups(
 		return nil, nil
 	}
 
+	// don't run backups if the cluster is not bootstrapped
+	if !meta.IsStatusConditionTrue(cluster.Status.Conditions, ClusterConditionBootstrapped) {
+		return nil, nil
+	}
+
 	backupConfig := ptr.Deref(
 		cluster.Spec.Options.EtcdBackup,
 		talosv1alpha1.ClusterEtcdBackup{Enabled: new(false)},

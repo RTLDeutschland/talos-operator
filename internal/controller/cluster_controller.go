@@ -95,14 +95,6 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, fmt.Errorf("error reconciling secrets: %w", err)
 	}
 
-	res, err = r.reconcileEtcdBackups(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error reconciling etcd backups: %w", err)
-	}
-	if res != nil {
-		return *res, nil
-	}
-
 	// automatically trigger bootstrap if cluster is not bootstrapped but ready for it
 	autoBootstrapEnabled := cluster.Spec.Options.AutoBootstrap == nil ||
 		*cluster.Spec.Options.AutoBootstrap
@@ -169,6 +161,14 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 				"Triggered automatic cluster bootstrap",
 			)
 		}
+	}
+
+	res, err = r.reconcileEtcdBackups(ctx, cluster)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("error reconciling etcd backups: %w", err)
+	}
+	if res != nil {
+		return *res, nil
 	}
 
 	// decide based on status and maintenance window, whether to automatically trigger operations

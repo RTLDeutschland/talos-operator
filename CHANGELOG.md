@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Fixed** cluster secret auto-generation to now use the cluster's Talos version contract for the bundle.
 - **Improved** cluster secret handling to validate the correctness of the provided secrets bundle.
+- **Fixed** etcd backup logic: do not attempt to run backups if the cluster is not bootstrapped.
 
 ## v1.1.2 - 2026-12-09
 

@@ -203,7 +203,10 @@ func (r *ClusterReconciler) reconcileBootstrappedStatus(
 	for _, node := range controlPlaneNodes {
 		tCtx, talosClient, err := getTalosClient(ctx, r.Client, &node, cluster)
 		if err != nil {
-			return false, fmt.Errorf("error creating Talos client for cluster status update: %w", err)
+			return false, fmt.Errorf(
+				"error creating Talos client for cluster status update: %w",
+				err,
+			)
 		}
 		defer talosClient.Close()
 		listResp, err := talosClient.LS(tCtx, &machine.ListRequest{Root: "/var/lib/etcd"})
@@ -216,7 +219,10 @@ func (r *ClusterReconciler) reconcileBootstrappedStatus(
 			if err == io.EOF {
 				break
 			} else if err != nil {
-				return false, fmt.Errorf("error receiving file info for cluster status update: %w", err)
+				return false, fmt.Errorf(
+					"error receiving file info for cluster status update: %w",
+					err,
+				)
 			}
 			if fileInfo == nil {
 				return false, fmt.Errorf("received nil file info for cluster status update")

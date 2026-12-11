@@ -382,7 +382,7 @@ func (r *ClusterReconciler) doEtcdBackup(
 	return nil, nil
 }
 
-// reconcileEtcdBackups handles periodic etcd backup scheduling.
+// reconcileEtcdBackups handles periodic etcd backup scheduling and execution.
 func (r *ClusterReconciler) reconcileEtcdBackups(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,

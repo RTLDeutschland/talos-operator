@@ -67,10 +67,9 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 
-	// attach cluster to context
 	ctx = context.WithValue(ctx, CtxKeyCluster, cluster)
 
-	res, err := r.setDefaultVersions(ctx, cluster)
+	res, err := r.reconcileDefaultVersions(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error setting default versions: %w", err)
 	}
@@ -78,7 +77,7 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return *res, nil
 	}
 
-	res, err = r.verifyOrGenerateSecretsBundle(ctx, cluster)
+	res, err = r.reconcileSecretsBundle(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error auto-generating secret bundle: %w", err)
 	}
@@ -86,19 +85,16 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return *res, nil
 	}
 
-	// update cluster status
-	err = r.updateStatus(ctx, cluster)
+	err = r.reconcileStatus(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error updating cluster status: %w", err)
 	}
 
-	// update secrets
-	err = r.reconcileSecrets(ctx, cluster)
+	err = r.reconcileDownstreamSecrets(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error reconciling secrets: %w", err)
 	}
 
-	// run etcd backups if configured
 	res, err = r.reconcileEtcdBackups(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error reconciling etcd backups: %w", err)

@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
+// updateMaintenanceStatus updates the NextMaintenanceWindow field of cluster status.
 func (r *ClusterReconciler) updateMaintenanceStatus(cluster *talosv1alpha1.Cluster) bool {
 	mw := cluster.Spec.Options.MaintenanceWindow
 
@@ -109,6 +110,7 @@ func (r *ClusterReconciler) updateMaintenanceStatus(cluster *talosv1alpha1.Clust
 	return false
 }
 
+// reconcileFinalizers attaches finalizers to the cluster and cluster secret if it has active nodes.
 func (r *ClusterReconciler) reconcileFinalizers(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
@@ -184,7 +186,8 @@ func (r *ClusterReconciler) reconcileFinalizers(
 	return nil
 }
 
-func (r *ClusterReconciler) updateStatus(
+// reconcileStatus updates all Cluster status conditions based on the current state of the cluster and its nodes.
+func (r *ClusterReconciler) reconcileStatus(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
 ) error {

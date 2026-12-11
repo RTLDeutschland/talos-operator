@@ -16,8 +16,8 @@ import (
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
 )
 
-// verifyOrGenerateSecretsBundle checks if the cluster either has a secrets bundle, or generates one if it doesn't exist.
-func (r *ClusterReconciler) verifyOrGenerateSecretsBundle(
+// reconcileSecretsBundle checks if the cluster either has a secrets bundle, or generates one if it doesn't exist.
+func (r *ClusterReconciler) reconcileSecretsBundle(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {

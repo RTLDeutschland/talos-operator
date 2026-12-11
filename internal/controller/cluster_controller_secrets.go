@@ -60,8 +60,8 @@ func checkLastRefresh(_ *talosv1alpha1.Cluster, secret *corev1.Secret) bool {
 	return true
 }
 
-// reconcileSecrets reconciles all Cluster-managed secrets.
-func (r *ClusterReconciler) reconcileSecrets(
+// reconcileDownstreamSecrets reconciles all Cluster-managed secrets.
+func (r *ClusterReconciler) reconcileDownstreamSecrets(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
 ) error {

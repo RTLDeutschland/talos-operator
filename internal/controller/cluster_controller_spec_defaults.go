@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-func (r *ClusterReconciler) setDefaultVersions(
+func (r *ClusterReconciler) reconcileDefaultVersions(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {

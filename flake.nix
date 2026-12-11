@@ -49,12 +49,6 @@
         just
         talosctl
 
-        # fix semantic-release on arm64 by using an older Python
-        (semantic-release.overrideAttrs (final: prev: {
-          python = pkgs.python311;
-          meta.badPlatforms = [];
-        }))
-
         # build tools
         go
         golines

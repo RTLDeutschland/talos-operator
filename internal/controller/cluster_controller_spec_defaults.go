@@ -37,6 +37,7 @@ func (r *ClusterReconciler) setDefaultVersions(
 			cluster.Name,
 			DefaultKubernetesVersion,
 		)
+		return &ctrl.Result{RequeueAfter: Requeue1s}, nil
 	}
 
 	// set a default TalosVersionContract if not set

@@ -186,6 +186,75 @@ func (r *ClusterReconciler) reconcileFinalizers(
 	return nil
 }
 
+// reconcileBootstrappedStatus checks if the cluster is bootstrapped. Returns true if status was updated.
+func (r *ClusterReconciler) reconcileBootstrappedStatus(
+	ctx context.Context,
+	cluster *talosv1alpha1.Cluster,
+	clusterNodes []talosv1alpha1.Node,
+) (bool, error) {
+	controlPlaneNodes := make([]talosv1alpha1.Node, 0, len(clusterNodes))
+	for _, node := range clusterNodes {
+		if node.Spec.Role == Controlplane {
+			controlPlaneNodes = append(controlPlaneNodes, node)
+		}
+	}
+	// iterate over the nodes and check if any of them are bootstrapped, in which case the cluster is bootstrapped
+	bootstrapped := false
+	for _, node := range controlPlaneNodes {
+		tCtx, talosClient, err := getTalosClient(ctx, r.Client, &node, cluster)
+		if err != nil {
+			return false, fmt.Errorf("error creating Talos client for cluster status update: %w", err)
+		}
+		defer talosClient.Close()
+		listResp, err := talosClient.LS(tCtx, &machine.ListRequest{Root: "/var/lib/etcd"})
+		if err != nil {
+			return false, fmt.Errorf("error listing machines for cluster status update: %w", err)
+		}
+		nEntries := 0
+		for {
+			fileInfo, err := listResp.Recv()
+			if err == io.EOF {
+				break
+			} else if err != nil {
+				return false, fmt.Errorf("error receiving file info for cluster status update: %w", err)
+			}
+			if fileInfo == nil {
+				return false, fmt.Errorf("received nil file info for cluster status update")
+			}
+			if fileInfo.Name == "/var/lib/etcd" {
+				continue
+			}
+			nEntries++
+		}
+		if nEntries > 0 {
+			bootstrapped = true
+			break
+		}
+	}
+	statusUpdate := false
+	if bootstrapped &&
+		!meta.IsStatusConditionTrue(cluster.Status.Conditions, ClusterConditionBootstrapped) {
+		meta.SetStatusCondition(&cluster.Status.Conditions, metav1.Condition{
+			Type:    ClusterConditionBootstrapped,
+			Status:  metav1.ConditionTrue,
+			Reason:  ClusterConditionReasonBootstrapped,
+			Message: "Cluster is bootstrapped",
+		})
+		statusUpdate = true
+	}
+	if !bootstrapped &&
+		!meta.IsStatusConditionFalse(cluster.Status.Conditions, ClusterConditionBootstrapped) {
+		meta.SetStatusCondition(&cluster.Status.Conditions, metav1.Condition{
+			Type:    ClusterConditionBootstrapped,
+			Status:  metav1.ConditionFalse,
+			Reason:  ClusterConditionReasonNotBootstrapped,
+			Message: "Cluster is not bootstrapped",
+		})
+		statusUpdate = true
+	}
+	return statusUpdate, nil
+}
+
 // reconcileStatus updates all Cluster status conditions based on the current state of the cluster and its nodes.
 func (r *ClusterReconciler) reconcileStatus(
 	ctx context.Context,
@@ -269,66 +338,11 @@ func (r *ClusterReconciler) reconcileStatus(
 		statusUpdate = true
 	}
 
-	// check if cluster is bootstrapped
-	controlPlaneNodes := make([]talosv1alpha1.Node, 0, len(clusterNodes))
-	for _, node := range clusterNodes {
-		if node.Spec.Role == Controlplane {
-			controlPlaneNodes = append(controlPlaneNodes, node)
-		}
+	bootstrappedUpdated, err := r.reconcileBootstrappedStatus(ctx, cluster, clusterNodes)
+	if err != nil {
+		return fmt.Errorf("error reconciling bootstrapped status: %w", err)
 	}
-	// iterate over the nodes and check if any of them are bootstrapped, in which case the cluster is bootstrapped
-	bootstrapped := false
-	for _, node := range controlPlaneNodes {
-		tCtx, talosClient, err := getTalosClient(ctx, r.Client, &node, cluster)
-		if err != nil {
-			return fmt.Errorf("error creating Talos client for cluster status update: %w", err)
-		}
-		defer talosClient.Close()
-		listResp, err := talosClient.LS(tCtx, &machine.ListRequest{Root: "/var/lib/etcd"})
-		if err != nil {
-			return fmt.Errorf("error listing machines for cluster status update: %w", err)
-		}
-		nEntries := 0
-		for {
-			fileInfo, err := listResp.Recv()
-			if err == io.EOF {
-				break
-			} else if err != nil {
-				return fmt.Errorf("error receiving file info for cluster status update: %w", err)
-			}
-			if fileInfo == nil {
-				return fmt.Errorf("received nil file info for cluster status update")
-			}
-			if fileInfo.Name == "/var/lib/etcd" {
-				continue
-			}
-			nEntries++
-		}
-		if nEntries > 0 {
-			bootstrapped = true
-			break
-		}
-	}
-	if bootstrapped &&
-		!meta.IsStatusConditionTrue(cluster.Status.Conditions, ClusterConditionBootstrapped) {
-		meta.SetStatusCondition(&cluster.Status.Conditions, metav1.Condition{
-			Type:    ClusterConditionBootstrapped,
-			Status:  metav1.ConditionTrue,
-			Reason:  ClusterConditionReasonBootstrapped,
-			Message: "Cluster is bootstrapped",
-		})
-		statusUpdate = true
-	}
-	if !bootstrapped &&
-		!meta.IsStatusConditionFalse(cluster.Status.Conditions, ClusterConditionBootstrapped) {
-		meta.SetStatusCondition(&cluster.Status.Conditions, metav1.Condition{
-			Type:    ClusterConditionBootstrapped,
-			Status:  metav1.ConditionFalse,
-			Reason:  ClusterConditionReasonNotBootstrapped,
-			Message: "Cluster is not bootstrapped",
-		})
-		statusUpdate = true
-	}
+	statusUpdate = statusUpdate || bootstrappedUpdated
 
 	// determine the next maintenance window
 	maintenanceStatusUpdated := r.updateMaintenanceStatus(cluster)

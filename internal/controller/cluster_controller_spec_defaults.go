@@ -62,7 +62,8 @@ func (r *ClusterReconciler) setDefaultVersions(
 			cluster.Name,
 			DefaultTalosVersionContract.String(),
 		)
-		return &ctrl.Result{RequeueAfter: Requeue5s}, nil
+		return &ctrl.Result{RequeueAfter: Requeue1s}, nil
 	}
+
 	return nil, nil
 }

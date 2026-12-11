@@ -29,7 +29,7 @@ func (r *ClusterReconciler) verifyOrGenerateSecretsBundle(
 		if err != nil {
 			return nil, fmt.Errorf("error setting default secretsRef: %w", err)
 		}
-		return &ctrl.Result{RequeueAfter: Requeue5s}, nil
+		return &ctrl.Result{RequeueAfter: Requeue1s}, nil
 	}
 
 	// generate a secret if secretsRef points to a secret that doesn't exist

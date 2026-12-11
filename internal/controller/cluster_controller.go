@@ -5,11 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	talosconfig "github.com/siderolabs/talos/pkg/machinery/config"
-	talossecrets "github.com/siderolabs/talos/pkg/machinery/config/generate/secrets"
-	"go.yaml.in/yaml/v4"
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/events"
@@ -120,55 +116,15 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			cluster.Name,
 			DefaultTalosVersionContract.String(),
 		)
-	}
-
-	// set secretsRef if empty
-	if cluster.Spec.SecretsRef == "" {
-		err := r.updateCluster(ctx, func(c *talosv1alpha1.Cluster) {
-			c.Spec.SecretsRef = c.Name + "-secrets"
-		})
-		if err != nil {
-			return ctrl.Result{}, err
-		}
 		return ctrl.Result{RequeueAfter: Requeue5s}, nil
 	}
 
-	// generate a secret if secretsRef points to a secret that doesn't exist
-	clusterSecret := &corev1.Secret{}
-	clusterSecret.Name = cluster.Spec.SecretsRef
-	clusterSecret.Namespace = cluster.Namespace
-	err := r.Get(ctx, client.ObjectKeyFromObject(clusterSecret), clusterSecret)
-	if apierrors.IsNotFound(err) {
-		// TODO: cluster option to disable secrets auto-gen?
-		bundle, err := talossecrets.NewBundle(
-			talossecrets.NewClock(),
-			talosconfig.TalosVersionCurrent,
-		)
-		if err != nil {
-			return ctrl.Result{}, fmt.Errorf("error generating new secrets bundle: %w", err)
-		}
-		secretsYaml, err := yaml.Marshal(bundle)
-		if err != nil {
-			return ctrl.Result{}, fmt.Errorf("error marshalling generated secrets bundle: %w", err)
-		}
-		clusterSecret.Immutable = new(true)
-		clusterSecret.Data = map[string][]byte{"secrets.yaml": secretsYaml}
-		err = r.Create(ctx, clusterSecret)
-		if err != nil {
-			return ctrl.Result{}, fmt.Errorf("error saving generated talos secrets bundle: %w", err)
-		}
-		r.Recorder.Eventf(
-			cluster,
-			clusterSecret,
-			corev1.EventTypeNormal,
-			EventReasonCreated,
-			EventActionSecretReconcile,
-			"Talos secrets bundle generated successfully for cluster %s/%s",
-			cluster.Namespace,
-			cluster.Name,
-		)
-	} else if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error fetching cluster secrets bundle: %w", err)
+	res, err := r.verifyOrGenerateSecretsBundle(ctx, cluster)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("error auto-generating secret bundle: %w", err)
+	}
+	if res != nil {
+		return *res, nil
 	}
 
 	// update cluster status
@@ -184,7 +140,7 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 
 	// run etcd backups if configured
-	res, err := r.reconcileEtcdBackups(ctx, cluster)
+	res, err = r.reconcileEtcdBackups(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error reconciling etcd backups: %w", err)
 	}

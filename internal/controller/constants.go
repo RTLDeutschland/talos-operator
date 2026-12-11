@@ -4,6 +4,7 @@ import (
 	"time"
 
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
+	tconfig "github.com/siderolabs/talos/pkg/machinery/config"
 	tconstants "github.com/siderolabs/talos/pkg/machinery/constants"
 )
 
@@ -22,3 +23,8 @@ const (
 
 // Default Kubernetes version used if not specified in the cluster spec.
 const DefaultKubernetesVersion = "v" + tconstants.DefaultKubernetesVersion
+
+// REMINDER(release): update the following
+
+// Default Talos version used if not specified in the cluster spec.
+var DefaultTalosVersionContract = tconfig.TalosVersion1_14

@@ -89,6 +89,9 @@ bump-version VERSION:
 # Build and push release artifacts.
 [group('release')]
 build-push-release:
+    # print release reminders
+    rg -A4 'REMINDER\\(release\\)'
+
     # build kubectl-talos
     mkdir -p dist
     nix build -o dist/kubectl-talos .#kubectl-talos-crosscompile

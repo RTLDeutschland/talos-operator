@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"time"
 
-	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
-	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
+	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
 )
 
 const lastRefreshTimeAnnotation = "last-refresh-time"

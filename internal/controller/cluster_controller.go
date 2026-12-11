@@ -70,56 +70,15 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	// attach cluster to context
 	ctx = context.WithValue(ctx, CtxKeyCluster, cluster)
 
-	// set a default Kubernetes version if not set
-	if cluster.Spec.KubernetesVersion == "" {
-		err := r.updateCluster(ctx, func(c *talosv1alpha1.Cluster) {
-			c.Spec.KubernetesVersion = DefaultKubernetesVersion
-		})
-		if err != nil {
-			return ctrl.Result{}, err
-		}
-		log.Info().
-			Str("kubernetes_version", DefaultKubernetesVersion).
-			Msg("Set default Kubernetes version")
-		r.Recorder.Eventf(
-			cluster,
-			nil,
-			corev1.EventTypeWarning,
-			EventReasonUpdated,
-			EventActionClusterReconcile,
-			"Set default Kubernetes version for cluster %s/%s to %s",
-			cluster.Namespace,
-			cluster.Name,
-			DefaultKubernetesVersion,
-		)
+	res, err := r.setDefaultVersions(ctx, cluster)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("error setting default versions: %w", err)
+	}
+	if res != nil {
+		return *res, nil
 	}
 
-	// set a default TalosVersionContract if not set
-	if cluster.Spec.TalosVersionContract == "" {
-		err := r.updateCluster(ctx, func(c *talosv1alpha1.Cluster) {
-			c.Spec.TalosVersionContract = DefaultTalosVersionContract.String()
-		})
-		if err != nil {
-			return ctrl.Result{}, err
-		}
-		log.Info().
-			Str("talos_version_contract", DefaultTalosVersionContract.String()).
-			Msg("Set default Talos version contract")
-		r.Recorder.Eventf(
-			cluster,
-			nil,
-			corev1.EventTypeWarning,
-			EventReasonUpdated,
-			EventActionClusterReconcile,
-			"Set default Talos version contract for cluster %s/%s to %s",
-			cluster.Namespace,
-			cluster.Name,
-			DefaultTalosVersionContract.String(),
-		)
-		return ctrl.Result{RequeueAfter: Requeue5s}, nil
-	}
-
-	res, err := r.verifyOrGenerateSecretsBundle(ctx, cluster)
+	res, err = r.verifyOrGenerateSecretsBundle(ctx, cluster)
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("error auto-generating secret bundle: %w", err)
 	}

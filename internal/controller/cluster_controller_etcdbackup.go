@@ -13,7 +13,6 @@ import (
 
 	"filippo.io/age"
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
-	_ "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
 	"github.com/RTLDeutschland/talos-operator/internal/logz"
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/klauspost/compress/zstd"

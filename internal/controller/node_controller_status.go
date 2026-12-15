@@ -528,3 +528,28 @@ func (r *NodeReconciler) nodeBumpMaintenanceWindowAnnotation(
 
 	return nil
 }
+
+// FIXME: find a better way
+
+// reconcileNodeStatusSafe runs reconcileNodeStatus, but communicates any errors by setting Ready = False.
+func (r *NodeReconciler) reconcileNodeStatusSafe(
+	ctx context.Context,
+	node *talosv1alpha1.Node,
+	cluster *talosv1alpha1.Cluster,
+) (*ctrl.Result, error) {
+	res, err := r.reconcileNodeStatus(ctx, node, cluster)
+	if err != nil {
+		updateErr := r.updateNodeStatus(ctx, func(n *talosv1alpha1.Node) {
+			meta.SetStatusCondition(&n.Status.Conditions, metav1.Condition{
+				Type:    NodeConditionReady,
+				Status:  metav1.ConditionFalse,
+				Reason:  NodeConditionReasonNodeStatusFailed,
+				Message: "Failed to check node status: " + err.Error(),
+			})
+		})
+		if updateErr != nil {
+			return nil, updateErr
+		}
+	}
+	return res, err
+}

@@ -93,7 +93,10 @@ func (r *ClusterReconciler) reconcileAutoBootstrap(
 // reconcileAutoMaintenance decides whether to automatically trigger cluster operations,
 // specifically RollingApply or KubernetesUpgrades, if we are inside a maintenance window
 // and the last cluster operation completed successfully.
-func (r *ClusterReconciler) reconcileAutoMaintenance(ctx context.Context, cluster *talosv1alpha1.Cluster) (*ctrl.Result, error) {
+func (r *ClusterReconciler) reconcileAutoMaintenance(
+	ctx context.Context,
+	cluster *talosv1alpha1.Cluster,
+) (*ctrl.Result, error) {
 	// decide based on status and maintenance window, whether to automatically trigger operations
 	//
 	// NextMaintenanceWindow is set in updateMaintenanceStatus which handles enablement of the

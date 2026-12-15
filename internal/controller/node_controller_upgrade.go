@@ -537,6 +537,17 @@ func (r *NodeReconciler) handleNodeUpgrade(
 			)
 		}
 
+		// clear NodeConditionNeedsInitialUpdate
+		err = r.updateNodeStatus(ctx, func(n *talosv1alpha1.Node) {
+			meta.RemoveStatusCondition(
+				&n.Status.Conditions,
+				NodeConditionNeedsInitialUpdate,
+			)
+		})
+		if err != nil {
+			return nil, fmt.Errorf("failed to clear NodeConditionNeedsInitialUpdate: %w", err)
+		}
+
 		// proceed to uncordon
 		err = r.updateOpStatus(
 			ctx,

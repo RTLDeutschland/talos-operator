@@ -31,10 +31,10 @@ type ClusterReconciler struct {
 	FeatureFlags iapi.FeatureFlags
 }
 
-// +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes,verbs=get;list;watch
-// +kubebuilder:rbac:groups="",resources=secrets,verbs=create;update;get;list;watch
+// +kubebuilder:rbac:groups="",resources=secrets,verbs=create;update;patch;get;list;watch
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
 // +kubebuilder:rbac:groups="events.k8s.io",resources=events,verbs=create;patch
 

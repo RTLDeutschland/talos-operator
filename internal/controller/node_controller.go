@@ -39,7 +39,7 @@ type NodeReconciler struct {
 	FeatureFlags iapi.FeatureFlags
 }
 
-// +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=configmaps;secrets,verbs=get;list;watch

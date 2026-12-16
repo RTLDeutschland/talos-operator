@@ -74,7 +74,7 @@ func (r *ClusterReconciler) runSubOperations(
 
 		// update cluster operation status message
 		statusMessage := fmt.Sprintf(
-			"Running operation %d of %d on node `%s`",
+			"Running operation %d of %d on node %q",
 			i+1,
 			len(opStatus.SubOperations),
 			subOp.NodeName,
@@ -99,7 +99,7 @@ func (r *ClusterReconciler) runSubOperations(
 				corev1.EventTypeNormal,
 				EventReasonRunningSubOps,
 				EventActionRunningOperation,
-				"Running operation %s (%d of %d) on node `%s`",
+				"Running operation %s (%d of %d) on node %q",
 				subOp.Type,
 				i+1,
 				len(opStatus.SubOperations),
@@ -133,7 +133,7 @@ func (r *ClusterReconciler) runSubOperations(
 			})
 			if err != nil {
 				return nil, fmt.Errorf(
-					"error starting node operation on node `%s`: %w",
+					"error starting node operation on node %q: %w",
 					node.Name,
 					err,
 				)
@@ -206,7 +206,7 @@ func (r *ClusterReconciler) runSubOperations(
 						ClusterOperationPhaseFailed,
 						OperationReasonTimedOut,
 						fmt.Sprintf(
-							"Node operation on node `%s` timed out",
+							"Node operation on node %q timed out",
 							subOp.NodeName,
 						),
 						opStatus.SubOperations,
@@ -228,7 +228,7 @@ func (r *ClusterReconciler) runSubOperations(
 				ClusterOperationPhaseFailed,
 				ClusterOperationReasonSubOperationFailed,
 				fmt.Sprintf(
-					"Node operation on node `%s` failed: %s",
+					"Node operation on node %q failed: %s",
 					subOp.NodeName,
 					subOp.Message,
 				),

@@ -39,7 +39,7 @@ func (r *ClusterReconciler) handleRollingRebootOperation(
 				ClusterOperationPhaseFailed,
 				OperationReasonConflict,
 				fmt.Sprintf(
-					"Another node operation is in progress on node `%s`, refusing to start cluster operation",
+					"Another node operation is in progress on node %q, refusing to start cluster operation",
 					inProgressName,
 				),
 				nil,

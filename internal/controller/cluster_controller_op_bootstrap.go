@@ -48,7 +48,7 @@ func (r *ClusterReconciler) handleBootstrapOperation(
 				ClusterOperationPhaseFailed,
 				OperationReasonConflict,
 				fmt.Sprintf(
-					"Another node operation is in progress on node `%s`, refusing to start cluster operation",
+					"Another node operation is in progress on node %q, refusing to start cluster operation",
 					inProgressName,
 				),
 				nil,
@@ -67,7 +67,7 @@ func (r *ClusterReconciler) handleBootstrapOperation(
 					ClusterOperationPhaseFailed,
 					ClusterOperationReasonNodeNotReady,
 					fmt.Sprintf(
-						"Node `%s` is not Ready, cannot proceed with bootstrap",
+						"Node %q is not Ready, cannot proceed with bootstrap",
 						node.Name,
 					),
 					nil,
@@ -94,7 +94,7 @@ func (r *ClusterReconciler) handleBootstrapOperation(
 					ClusterOperationPhaseFailed,
 					ClusterOperationReasonNodeConfigOutOfSync,
 					fmt.Sprintf(
-						"Node `%s` has configuration out of sync, cannot proceed with bootstrap",
+						"Node %q has configuration out of sync, cannot proceed with bootstrap",
 						node.Name,
 					),
 					nil,
@@ -123,7 +123,7 @@ func (r *ClusterReconciler) handleBootstrapOperation(
 			ctx,
 			ClusterOperationPhaseInProgress,
 			OperationReasonStarted,
-			fmt.Sprintf("Bootstrapping cluster on node `%s`", bootstrapNode.Name),
+			fmt.Sprintf("Bootstrapping cluster on node %q", bootstrapNode.Name),
 			subOps,
 		)
 		if err != nil {

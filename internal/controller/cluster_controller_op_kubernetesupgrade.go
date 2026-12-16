@@ -51,7 +51,7 @@ func (r *ClusterReconciler) handleKubernetesUpgrade(
 				ClusterOperationPhaseFailed,
 				"Conflict",
 				fmt.Sprintf(
-					"Another node operation is in progress on node `%s`, refusing to start cluster operation",
+					"Another node operation is in progress on node %q, refusing to start cluster operation",
 					inProgressName,
 				),
 				nil,
@@ -71,7 +71,7 @@ func (r *ClusterReconciler) handleKubernetesUpgrade(
 					ClusterOperationPhaseFailed,
 					"NodeNotReady",
 					fmt.Sprintf(
-						"Node `%s` is not Ready, cannot proceed with rolling apply",
+						"Node %q is not Ready, cannot proceed with rolling apply",
 						node.Name,
 					),
 					nil,
@@ -92,7 +92,7 @@ func (r *ClusterReconciler) handleKubernetesUpgrade(
 					ClusterOperationPhaseFailed,
 					"NodeConfigDriftDetected",
 					fmt.Sprintf(
-						"Node `%s` has configuration drift detected, please run the Apply operation on the node individually before running a rolling apply",
+						"Node %q has configuration drift detected, please run the Apply operation on the node individually before running a rolling apply",
 						node.Name,
 					),
 					nil,

@@ -418,7 +418,7 @@ func (r *NodeReconciler) handleKubernetesComponentUpgrade(
 				NodeOperationPhaseFailed,
 				NodeOperationReasonUnknownComponent,
 				fmt.Sprintf(
-					"Unknown Kubernetes component `%s` for upgrade",
+					"Unknown Kubernetes component %q for upgrade",
 					opStatus.KubernetesComponentUpgrade.ComponentName,
 				),
 			)
@@ -434,7 +434,7 @@ func (r *NodeReconciler) handleKubernetesComponentUpgrade(
 				NodeOperationPhaseFailed,
 				NodeOperationReasonFailedImageValidation,
 				fmt.Sprintf(
-					"No target image found for Kubernetes component `%s`",
+					"No target image found for Kubernetes component %q",
 					opStatus.KubernetesComponentUpgrade.ComponentName,
 				),
 			)

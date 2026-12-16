@@ -146,7 +146,10 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 }
 
 // reconcileOperationInit detects if operation was set and moves it to status, and initializes various state fields.
-func (r *ClusterReconciler) reconcileOperationInit(ctx context.Context, cluster *talosv1alpha1.Cluster) (*ctrl.Result, error) {
+func (r *ClusterReconciler) reconcileOperationInit(
+	ctx context.Context,
+	cluster *talosv1alpha1.Cluster,
+) (*ctrl.Result, error) {
 	if cluster.Operation != nil {
 		// copy operation to status
 		err := r.updateClusterStatus(ctx, func(c *talosv1alpha1.Cluster) {

@@ -11,9 +11,10 @@ const (
 	EventReasonFailed    = "Failed"
 	EventReasonSkipped   = "Skipped"
 
-	EventReasonCreated = "Created"
-	EventReasonUpdated = "Updated"
-	EventReasonDeleted = "Deleted"
+	EventReasonCreated       = "Created"
+	EventReasonUpdated       = "Updated"
+	EventReasonDeleted       = "Deleted"
+	EventReasonRunningSubOps = "RunningSubOps"
 
 	EventReasonValidationError = "ValidationError"
 )

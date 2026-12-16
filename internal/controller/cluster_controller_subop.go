@@ -72,6 +72,29 @@ func (r *ClusterReconciler) runSubOperations(
 				return nil, fmt.Errorf("error updating cluster operation status: %w", err)
 			}
 			opStatus = cluster.Status.Operation
+
+			// record it as an event too
+			var node *talosv1alpha1.Node
+			err = r.Get(
+				ctx,
+				client.ObjectKey{Name: subOp.NodeName, Namespace: cluster.Namespace},
+				node,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("error fetching node for event recording: %w", err)
+			}
+			r.Recorder.Eventf(
+				cluster,
+				node,
+				corev1.EventTypeNormal,
+				EventReasonRunningSubOps,
+				EventActionRunningOperation,
+				"Running operation %s (%d of %d) on node `%s`",
+				subOp.Type,
+				i+1,
+				len(opStatus.SubOperations),
+				subOp.NodeName,
+			)
 		}
 
 		log.Debug().

@@ -220,7 +220,10 @@ func (r *ClusterReconciler) reconcileBootstrappedStatus(
 				log.Trace().Err(err).Msg("Temporary connection error, will retry shortly")
 				return false, nil
 			}
-			return false, fmt.Errorf("error listing node files for bootstrap status update: %w", err)
+			return false, fmt.Errorf(
+				"error listing node files for bootstrap status update: %w",
+				err,
+			)
 		}
 		nEntries := 0
 		for {

@@ -10,7 +10,6 @@ import (
 	"github.com/RTLDeutschland/talos-operator/internal/logz"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -53,6 +52,26 @@ func (r *ClusterReconciler) runSubOperations(
 			return nil, nil
 		}
 
+		node := &talosv1alpha1.Node{}
+		err := r.Get(
+			ctx,
+			client.ObjectKey{Name: subOp.NodeName, Namespace: cluster.Namespace},
+			node,
+		)
+		if err != nil {
+			updateErr := r.updateOpStatus(
+				ctx,
+				ClusterOperationPhaseFailed,
+				ClusterOperationReasonNodeGetFailed,
+				fmt.Sprintf("Failed to fetch node %q: %v", subOp.NodeName, err),
+				opStatus.SubOperations,
+			)
+			if updateErr != nil {
+				return nil, fmt.Errorf("error updating cluster operation status: %w", updateErr)
+			}
+			return nil, nil
+		}
+
 		// update cluster operation status message
 		statusMessage := fmt.Sprintf(
 			"Running operation %d of %d on node `%s`",
@@ -74,15 +93,6 @@ func (r *ClusterReconciler) runSubOperations(
 			opStatus = cluster.Status.Operation
 
 			// record it as an event too
-			var node *talosv1alpha1.Node
-			err = r.Get(
-				ctx,
-				client.ObjectKey{Name: subOp.NodeName, Namespace: cluster.Namespace},
-				node,
-			)
-			if err != nil {
-				return nil, fmt.Errorf("error fetching node for event recording: %w", err)
-			}
 			r.Recorder.Eventf(
 				cluster,
 				node,
@@ -102,26 +112,6 @@ func (r *ClusterReconciler) runSubOperations(
 			Str("operation.type", subOp.Type).
 			Str("operation.phase", subOp.Phase).
 			Msg("Working on sub-operation")
-
-		// fetch the node
-		node := &talosv1alpha1.Node{}
-		err := r.Get(ctx, types.NamespacedName{
-			Namespace: cluster.Namespace,
-			Name:      subOp.NodeName,
-		}, node)
-		if err != nil {
-			err = r.updateOpStatus(
-				ctx,
-				ClusterOperationPhaseFailed,
-				ClusterOperationReasonNodeGetFailed,
-				fmt.Sprintf("Failed to fetch node `%s`: %v", subOp.NodeName, err),
-				opStatus.SubOperations,
-			)
-			if err != nil {
-				return nil, fmt.Errorf("error updating cluster operation status: %w", err)
-			}
-			return nil, nil
-		}
 
 		// do we need to start an operation?
 		if subOp.Phase == NodeOperationPhasePending {

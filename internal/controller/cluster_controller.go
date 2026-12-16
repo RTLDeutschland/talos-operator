@@ -4,6 +4,8 @@ package controller
 import (
 	"context"
 	"fmt"
+	"reflect"
+	"runtime"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/events"
@@ -67,84 +69,37 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 
 	ctx = context.WithValue(ctx, CtxKeyCluster, cluster)
 
-	res, err := r.reconcileDefaultVersions(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error setting default versions: %w", err)
+	handlers := []func(context.Context, *talosv1alpha1.Cluster) (*ctrl.Result, error){
+		r.reconcileDefaultVersions,
+		r.reconcileSecretsBundle,
+		r.reconcileStatus,
+		r.reconcileDownstreamSecrets,
+		r.reconcileAutoBootstrap,
+		r.reconcileEtcdBackups,
+		r.reconcileAutoMaintenance,
+		r.reconcileOperationInit,
 	}
-	if res != nil {
-		return *res, nil
-	}
-
-	res, err = r.reconcileSecretsBundle(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error auto-generating secret bundle: %w", err)
-	}
-	if res != nil {
-		return *res, nil
-	}
-
-	err = r.reconcileStatus(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error updating cluster status: %w", err)
-	}
-
-	err = r.reconcileDownstreamSecrets(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error reconciling secrets: %w", err)
-	}
-
-	res, err = r.reconcileAutoBootstrap(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error reconciling auto bootstrap: %w", err)
-	}
-	if res != nil {
-		return *res, nil
-	}
-
-	res, err = r.reconcileEtcdBackups(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error reconciling etcd backups: %w", err)
-	}
-	if res != nil {
-		return *res, nil
-	}
-
-	res, err = r.reconcileAutoMaintenance(ctx, cluster)
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("error reconciling automatic maintenance: %w", err)
-	}
-	if res != nil {
-		return *res, nil
-	}
-
-	// init operation if needed
-	if cluster.Operation != nil {
-		// copy operation to status
-		err := r.updateClusterStatus(ctx, func(c *talosv1alpha1.Cluster) {
-			c.Status.Operation = &talosv1alpha1.ClusterOperationStatus{
-				ClusterOperation:   *cluster.Operation,
-				Phase:              ClusterOperationPhasePending,
-				Reason:             OperationReasonInitialized,
-				Message:            "Cluster operation has been initialized",
-				LastTransitionTime: metav1.Now(),
-			}
-		})
+	for _, handler := range handlers {
+		handlerName := runtime.FuncForPC(reflect.ValueOf(handler).Pointer()).Name()
+		result, err := handler(ctx, cluster)
 		if err != nil {
-			return ctrl.Result{}, fmt.Errorf(
-				"failed to initialize Cluster Operation status: %w",
-				err,
-			)
+			return ctrl.Result{}, fmt.Errorf("error running handler %s: %w", handlerName, err)
+		}
+		if result != nil {
+			log.Trace().
+				Str("handler", handlerName).
+				Dur("requeue_after", result.RequeueAfter).
+				Msg("Handler requested requeue")
+			return *result, nil
 		}
 
-		// zero out operation
-		err = r.updateCluster(ctx, func(c *talosv1alpha1.Cluster) {
-			c.Operation = nil
-		})
-		if err != nil {
-			return ctrl.Result{}, fmt.Errorf("failed to clear Cluster Operation: %w", err)
+		if ctx.Err() != nil {
+			log.Trace().
+				Str("handler", handlerName).
+				Err(ctx.Err()).
+				Msg("Context cancelled during handler execution")
+			return ctrl.Result{RequeueAfter: Requeue1s}, nil
 		}
-
-		return ctrl.Result{RequeueAfter: Requeue5s}, nil
 	}
 
 	if r.isOperationComplete(cluster) {
@@ -153,7 +108,8 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 
 	// run cluster operations
-	err = nil
+	var res *ctrl.Result
+	var err error
 	switch cluster.Status.Operation.Type {
 	case ClusterOperationTypeRollingReboot:
 		res, err = r.handleRollingRebootOperation(ctx, cluster)
@@ -187,4 +143,37 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&talosv1alpha1.Cluster{}).
 		Named("cluster").
 		Complete(r)
+}
+
+// reconcileOperationInit detects if operation was set and moves it to status, and initializes various state fields.
+func (r *ClusterReconciler) reconcileOperationInit(ctx context.Context, cluster *talosv1alpha1.Cluster) (*ctrl.Result, error) {
+	if cluster.Operation != nil {
+		// copy operation to status
+		err := r.updateClusterStatus(ctx, func(c *talosv1alpha1.Cluster) {
+			c.Status.Operation = &talosv1alpha1.ClusterOperationStatus{
+				ClusterOperation:   *cluster.Operation,
+				Phase:              ClusterOperationPhasePending,
+				Reason:             OperationReasonInitialized,
+				Message:            "Cluster operation has been initialized",
+				LastTransitionTime: metav1.Now(),
+			}
+		})
+		if err != nil {
+			return nil, fmt.Errorf(
+				"failed to initialize Cluster Operation status: %w",
+				err,
+			)
+		}
+
+		// zero out operation
+		err = r.updateCluster(ctx, func(c *talosv1alpha1.Cluster) {
+			c.Operation = nil
+		})
+		if err != nil {
+			return nil, fmt.Errorf("failed to clear Cluster Operation: %w", err)
+		}
+
+		return &ctrl.Result{RequeueAfter: Requeue1s}, nil
+	}
+	return nil, nil
 }

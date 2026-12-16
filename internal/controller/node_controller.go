@@ -285,12 +285,9 @@ func (r *NodeReconciler) reconcileOperationInit(
 		}
 		log.Trace().Msg("Copied to node.Status.Operation")
 
-		node.Operation = nil
-		err = r.Patch(
-			ctx,
-			node,
-			client.RawPatch("application/merge-patch+json", []byte(`{"operation":null}`)),
-		)
+		err = r.updateNode(ctx, func(n *talosv1alpha1.Node) {
+			n.Operation = nil
+		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to clear Node Operation: %w", err)
 		}

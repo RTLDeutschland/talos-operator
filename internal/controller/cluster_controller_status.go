@@ -19,6 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -273,16 +274,16 @@ func (r *ClusterReconciler) reconcileBootstrappedStatus(
 func (r *ClusterReconciler) reconcileStatus(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
-) error {
+) (*ctrl.Result, error) {
 	clusterNodes, err := listEligibleNodes(r, ctx, cluster)
 	if err != nil {
-		return fmt.Errorf("error listing nodes for cluster %s: %w", cluster.Name, err)
+		return nil, fmt.Errorf("error listing nodes for cluster %s: %w", cluster.Name, err)
 	}
 
 	// reconcile finalizers
 	err = r.reconcileFinalizers(ctx, cluster, clusterNodes)
 	if err != nil {
-		return fmt.Errorf("failed to reconcile finalizers: %w", err)
+		return nil, fmt.Errorf("failed to reconcile finalizers: %w", err)
 	}
 
 	// do status checks
@@ -354,7 +355,7 @@ func (r *ClusterReconciler) reconcileStatus(
 
 	bootstrappedUpdated, err := r.reconcileBootstrappedStatus(ctx, cluster, clusterNodes)
 	if err != nil {
-		return fmt.Errorf("error reconciling bootstrapped status: %w", err)
+		return nil, fmt.Errorf("error reconciling bootstrapped status: %w", err)
 	}
 	statusUpdate = statusUpdate || bootstrappedUpdated
 
@@ -364,9 +365,9 @@ func (r *ClusterReconciler) reconcileStatus(
 
 	if statusUpdate {
 		if err := r.Status().Update(ctx, cluster); err != nil {
-			return fmt.Errorf("error updating cluster status: %w", err)
+			return nil, fmt.Errorf("error updating cluster status: %w", err)
 		}
 	}
 
-	return nil
+	return nil, nil
 }

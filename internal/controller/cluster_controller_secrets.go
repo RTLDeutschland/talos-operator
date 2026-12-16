@@ -64,7 +64,7 @@ func checkLastRefresh(_ *talosv1alpha1.Cluster, secret *corev1.Secret) bool {
 func (r *ClusterReconciler) reconcileDownstreamSecrets(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
-) error {
+) (*ctrl.Result, error) {
 	secretMutators := []secretMutator{
 		{
 			Name:                 "kubeconfig",
@@ -96,10 +96,10 @@ func (r *ClusterReconciler) reconcileDownstreamSecrets(
 
 	for _, sm := range secretMutators {
 		if err := r.updateSecret(ctx, cluster, sm); err != nil {
-			return fmt.Errorf("error updating %s secret: %w", sm.Name, err)
+			return nil, fmt.Errorf("error updating %s secret: %w", sm.Name, err)
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // updateSecret is a helper function that checks if a secret exists and is fresh, and if not, it calls the provided function to generate a new secret and updates it in the cluster.

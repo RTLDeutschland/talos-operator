@@ -11,7 +11,7 @@ import (
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
-	"github.com/rs/zerolog/log"
+	"github.com/RTLDeutschland/talos-operator/internal/logz"
 	"github.com/samber/lo"
 )
 
@@ -21,6 +21,8 @@ func (r *NodeReconciler) reconcileNodeFinalizer(
 	node *talosv1alpha1.Node,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
+	log := logz.New(ctx, "node.finalizer")
+
 	if slices.Contains(node.Finalizers, Finalizer) && node.DeletionTimestamp != nil &&
 		r.isOperationComplete(node) {
 		// give it ten seconds to allow for sync with other deleted resources,

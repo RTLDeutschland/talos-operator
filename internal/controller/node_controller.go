@@ -25,7 +25,6 @@ import (
 	. "github.com/RTLDeutschland/talos-operator/internal/constants"
 	"github.com/RTLDeutschland/talos-operator/internal/keyedmutex"
 	"github.com/RTLDeutschland/talos-operator/internal/logz"
-	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 )
 
@@ -269,6 +268,8 @@ func (r *NodeReconciler) reconcileOperationInit(
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
 	if node.Operation != nil {
+		log := logz.New(ctx, "node.root")
+
 		log.Debug().Str("operation.type", node.Operation.Type).Msg("Processing new Operation...")
 		err := r.updateNodeStatus(ctx, func(n *talosv1alpha1.Node) {
 			n.Status.Operation = &talosv1alpha1.NodeOperationStatus{
@@ -308,6 +309,8 @@ func (r *NodeReconciler) abortIfNotProvisioned(
 	node *talosv1alpha1.Node,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
+	log := logz.New(ctx, "node.root")
+
 	if !meta.IsStatusConditionTrue(node.Status.Conditions, NodeConditionProvisioned) {
 		err := r.updateNodeStatus(ctx, func(n *talosv1alpha1.Node) {
 			hasProvisioned := lo.ContainsBy(n.Status.Conditions, func(c metav1.Condition) bool {

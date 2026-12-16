@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
-	"github.com/rs/zerolog/log"
+	"github.com/RTLDeutschland/talos-operator/internal/logz"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 
@@ -15,6 +15,8 @@ func (r *NodeReconciler) reconcileKubernetesVersions(
 	node *talosv1alpha1.Node,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
+	log := logz.New(ctx, "node.status.kubernetesVersions")
+
 	// ensure KubernetesVersions is initialized
 	var kubernetesVersionsChanged bool
 	kubernetesVersions := node.Status.KubernetesVersions

@@ -8,13 +8,15 @@ import (
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
-	"github.com/rs/zerolog/log"
+	"github.com/RTLDeutschland/talos-operator/internal/logz"
 )
 
 func (r *ClusterReconciler) reconcileDefaultVersions(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
+	log := logz.New(ctx, "cluster.spec.defaults")
+
 	// set a default Kubernetes version if not set
 	if cluster.Spec.KubernetesVersion == "" {
 		err := r.updateCluster(ctx, func(c *talosv1alpha1.Cluster) {

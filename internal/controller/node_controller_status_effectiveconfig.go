@@ -11,7 +11,7 @@ import (
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
-	"github.com/rs/zerolog/log"
+	"github.com/RTLDeutschland/talos-operator/internal/logz"
 )
 
 // reconcileEffectiveConfig updates Node.Status.EffectiveConfig to match the generated machine
@@ -21,6 +21,8 @@ func (r *NodeReconciler) reconcileEffectiveConfig(
 	node *talosv1alpha1.Node,
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
+	log := logz.New(ctx, "node.status.effectiveConfig")
+
 	opts := NewGenerateMachineConfigOptions(r.FeatureFlags)
 	opts.WithoutSecrets = true
 	cfg, patchHierarchy, err := GenerateMachineConfig(

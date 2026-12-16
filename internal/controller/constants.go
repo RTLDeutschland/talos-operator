@@ -21,6 +21,9 @@ const (
 	Worker       = NodeRoleWorker
 )
 
+// ConnectionRefusedError is used to identify connection refused errors.
+const ConnectionRefusedError = "connect: connection refused"
+
 // Default Kubernetes version used if not specified in the cluster spec.
 const DefaultKubernetesVersion = "v" + tconstants.DefaultKubernetesVersion
 

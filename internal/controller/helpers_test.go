@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -21,5 +22,14 @@ func TestSha256(t *testing.T) {
 		t,
 		sha256Sum([]byte("hello world")),
 		"b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+	)
+}
+
+func TestTrimQuoteRight(t *testing.T) {
+	dummyError := `error updating cluster status: error reconciling bootstrapped status: error listing machines for cluster status update: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 123.456.789.123:50000: connect: connection refused"`
+	trimmedError := TrimQuoteRight(dummyError)
+	require.True(
+		t,
+		strings.HasSuffix(trimmedError, ConnectionRefusedError),
 	)
 }

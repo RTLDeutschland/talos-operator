@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"time"
 	_ "time/tzdata"
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
+	"github.com/RTLDeutschland/talos-operator/internal/logz"
 	"github.com/robfig/cron/v3"
 	"github.com/samber/lo"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
@@ -192,6 +194,8 @@ func (r *ClusterReconciler) reconcileBootstrappedStatus(
 	cluster *talosv1alpha1.Cluster,
 	clusterNodes []talosv1alpha1.Node,
 ) (bool, error) {
+	log := logz.New(ctx, "cluster.status.bootstrapped")
+
 	controlPlaneNodes := make([]talosv1alpha1.Node, 0, len(clusterNodes))
 	for _, node := range clusterNodes {
 		if node.Spec.Role == Controlplane {
@@ -204,14 +208,18 @@ func (r *ClusterReconciler) reconcileBootstrappedStatus(
 		tCtx, talosClient, err := getTalosClient(ctx, r.Client, &node, cluster)
 		if err != nil {
 			return false, fmt.Errorf(
-				"error creating Talos client for cluster status update: %w",
+				"error creating Talos client for bootstrap status update: %w",
 				err,
 			)
 		}
 		defer talosClient.Close()
 		listResp, err := talosClient.LS(tCtx, &machine.ListRequest{Root: "/var/lib/etcd"})
 		if err != nil {
-			return false, fmt.Errorf("error listing machines for cluster status update: %w", err)
+			if strings.HasSuffix(TrimQuoteRight(err.Error()), ConnectionRefusedError) {
+				log.Trace().Err(err).Msg("Temporary connection error, will retry shortly")
+				return false, nil
+			}
+			return false, fmt.Errorf("error listing node files for bootstrap status update: %w", err)
 		}
 		nEntries := 0
 		for {

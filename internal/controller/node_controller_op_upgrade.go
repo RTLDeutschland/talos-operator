@@ -122,7 +122,7 @@ func (r *NodeReconciler) handleNodeUpgrade(
 		}
 
 		// retry if intermittent connection error
-		if strings.HasSuffix(err.Error(), "connect: connection refused") {
+		if strings.HasSuffix(TrimQuoteRight(err.Error()), ConnectionRefusedError) {
 			log.Debug().Err(err).Msg("Temporary connection error, will retry shortly")
 			return &ctrl.Result{RequeueAfter: Requeue5s}, nil
 		}

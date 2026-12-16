@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"math/rand"
+	"strings"
 	"time"
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
@@ -42,6 +43,12 @@ func sha256Sum(data []byte) string {
 	w := sha256.New()
 	w.Write(data)
 	return hex.EncodeToString(w.Sum(nil))
+}
+
+// TrimQuoteRight removes trailing quotes from a string, to be used with errors like
+// 'desc = "transport: Error while dialing..."'
+func TrimQuoteRight(s string) string {
+	return strings.TrimRight(s, "\"'")
 }
 
 // Requeue60s returns a 60 + jitter seconds duration for requeueing.

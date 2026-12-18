@@ -204,7 +204,9 @@ func (r *ClusterReconciler) doEtcdBackup(
 			buf.WriteString(rString)
 			buf.WriteString("\n")
 		}
-		recipients, err := age.ParseRecipients(buf)
+		recipients, err := age.ParseRecipients( // nolint:staticcheck // legacy recipient support
+			buf,
+		)
 		if err != nil {
 			err := r.updateClusterStatus(ctx, func(cl *talosv1alpha1.Cluster) {
 				meta.SetStatusCondition(&cl.Status.Conditions, eventAndSetCondition(

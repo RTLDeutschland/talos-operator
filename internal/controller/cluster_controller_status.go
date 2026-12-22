@@ -19,6 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
+	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -28,7 +29,7 @@ func (r *ClusterReconciler) updateMaintenanceStatus(cluster *talosv1alpha1.Clust
 	mw := cluster.Spec.Options.MaintenanceWindow
 
 	// check if the feature is enabled or not, and update NextMaintenanceWindow accordingly:
-	mwEnabled := !lo.IsEmpty(mw) && (mw.Enabled == nil || *mw.Enabled)
+	mwEnabled := !lo.IsEmpty(mw) && ptr.Deref(mw.Enabled, true)
 	if !mwEnabled || mw.Cron == "" || mw.Duration == "" {
 		if !cluster.Status.NextMaintenanceWindow.IsZero() {
 			cluster.Status.NextMaintenanceWindow = metav1.Time{}
@@ -283,7 +284,6 @@ func (r *ClusterReconciler) reconcileStatus(
 		return nil, fmt.Errorf("error listing nodes for cluster %s: %w", cluster.Name, err)
 	}
 
-	// reconcile finalizers
 	err = r.reconcileFinalizers(ctx, cluster, clusterNodes)
 	if err != nil {
 		return nil, fmt.Errorf("failed to reconcile finalizers: %w", err)

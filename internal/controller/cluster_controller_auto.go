@@ -7,6 +7,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 
 	talosv1alpha1 "github.com/RTLDeutschland/talos-operator/api/v1alpha1"
@@ -20,10 +21,8 @@ func (r *ClusterReconciler) reconcileAutoBootstrap(
 	cluster *talosv1alpha1.Cluster,
 ) (*ctrl.Result, error) {
 	// automatically trigger bootstrap if cluster is not bootstrapped but ready for it
-	autoBootstrapEnabled := cluster.Spec.Options.AutoBootstrap == nil ||
-		*cluster.Spec.Options.AutoBootstrap
-	if cluster.Operation == nil &&
-		(cluster.Status.Operation == nil || cluster.Status.Operation.Phase == ClusterOperationPhaseDone) &&
+	autoBootstrapEnabled := ptr.Deref(cluster.Spec.Options.AutoBootstrap, true)
+	if r.isOperationSuccessful(cluster) &&
 		meta.IsStatusConditionFalse(cluster.Status.Conditions, ClusterConditionBootstrapped) &&
 		autoBootstrapEnabled {
 		// check if we have at least one provisioned controlplane node,
@@ -103,13 +102,11 @@ func (r *ClusterReconciler) reconcileAutoMaintenance(
 	// maintenance window feature, so we can rely on IsZero here.
 	inMaintenanceWindow := !cluster.Status.NextMaintenanceWindow.IsZero() &&
 		cluster.Status.NextMaintenanceWindow.Before(new(metav1.Now()))
-	didLastClusterOperationCompleteSuccessfully := cluster.Operation == nil &&
-		(cluster.Status.Operation == nil || cluster.Status.Operation.Phase == ClusterOperationPhaseDone)
 	isBootstrapped := meta.IsStatusConditionTrue(
 		cluster.Status.Conditions,
 		ClusterConditionBootstrapped,
 	)
-	if inMaintenanceWindow && didLastClusterOperationCompleteSuccessfully && isBootstrapped {
+	if inMaintenanceWindow && r.isOperationSuccessful(cluster) && isBootstrapped {
 		var op *talosv1alpha1.ClusterOperation
 		// if not all cluster nodes are in sync:
 		if meta.IsStatusConditionFalse(cluster.Status.Conditions, ClusterConditionNodesInSync) {

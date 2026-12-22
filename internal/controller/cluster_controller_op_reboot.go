@@ -9,14 +9,6 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 
-func (r *ClusterReconciler) isOperationComplete(cluster *talosv1alpha1.Cluster) bool {
-	if cluster.Status.Operation == nil {
-		return true
-	}
-	return cluster.Status.Operation.Phase == ClusterOperationPhaseDone ||
-		cluster.Status.Operation.Phase == ClusterOperationPhaseFailed
-}
-
 func (r *ClusterReconciler) handleRollingRebootOperation(
 	ctx context.Context,
 	cluster *talosv1alpha1.Cluster,

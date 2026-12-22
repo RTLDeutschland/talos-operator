@@ -14,6 +14,31 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
+// isOperationComplete checks if the current cluster operation has completed.
+func (r *ClusterReconciler) isOperationComplete(cluster *talosv1alpha1.Cluster) bool {
+	if cluster.Operation != nil { // -> in progress
+		return false
+	}
+	if cluster.Status.Operation == nil {
+		return true
+	}
+	return cluster.Status.Operation.Phase == ClusterOperationPhaseDone ||
+		cluster.Status.Operation.Phase == ClusterOperationPhaseFailed
+}
+
+// isOperationSuccessful checks if the last cluster operation completed successfully.
+//
+// Returns false if in progress, like [r.isOperationComplete].
+func (r *ClusterReconciler) isOperationSuccessful(cluster *talosv1alpha1.Cluster) bool {
+	if cluster.Operation != nil {
+		return false
+	}
+	if cluster.Status.Operation == nil { // no operation counts as successful
+		return true
+	}
+	return cluster.Status.Operation.Phase == ClusterOperationPhaseDone
+}
+
 // updateOpStatus bump's the Cluster's operation status with the provided phase, reason, and message.
 func (r *ClusterReconciler) updateOpStatus(
 	ctx context.Context,

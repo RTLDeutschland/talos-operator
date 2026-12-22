@@ -75,8 +75,6 @@ func (r *NodeReconciler) reconcileKubernetesVersions(
 				"failed to update Node KubernetesVersions status: %w",
 				err,
 			)
-		} else {
-			return &ctrl.Result{RequeueAfter: Requeue1s}, nil
 		}
 	}
 	return nil, nil

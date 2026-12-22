@@ -98,7 +98,6 @@ func (r *NodeReconciler) reconcileEffectiveConfig(
 				err,
 			)
 		}
-		return &ctrl.Result{RequeueAfter: Requeue1s}, nil
 	}
 	return nil, nil
 }

@@ -2,9 +2,9 @@ package handler
 
 import (
 	"context"
+	"sync"
 	"time"
 
-	sync_map "github.com/zolstein/sync-map"
 	"k8s.io/client-go/util/workqueue"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -19,50 +19,50 @@ var _ handler.EventHandler = &DebounceClusterHandler{}
 
 // DebounceClusterHandler implements a handler that receives Node update and debounces them for eventual Cluster reconciliation.
 type DebounceClusterHandler struct {
-	Client           client.Client
 	DebounceDuration time.Duration
 
-	bounces sync_map.Map[string, *time.Timer]
+	mu      sync.Mutex
+	bounces map[client.ObjectKey]*time.Timer
 }
 
-func (h *DebounceClusterHandler) add(
-	clusterName string,
-	clusterNamespace string,
-	timer *time.Timer,
+func (h *DebounceClusterHandler) schedule(
+	key client.ObjectKey,
+	wq workqueue.TypedRateLimitingInterface[reconcile.Request],
 ) {
-	h.forget(clusterName, clusterNamespace)
-	h.bounces.Store(clusterName+":"+clusterNamespace, timer)
-}
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
-func (h *DebounceClusterHandler) forget(clusterName string, clusterNamespace string) {
-	if existing, ok := h.bounces.Load(clusterName + ":" + clusterNamespace); ok {
-		existing.Stop()
-		h.bounces.Delete(clusterName + ":" + clusterNamespace)
+	if h.bounces == nil {
+		h.bounces = make(map[client.ObjectKey]*time.Timer)
 	}
+	if existing, ok := h.bounces[key]; ok {
+		existing.Stop()
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(h.DebounceDuration, func() {
+		wq.Add(
+			reconcile.Request{
+				NamespacedName: key,
+			},
+		)
+
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if h.bounces[key] == timer {
+			delete(h.bounces, key)
+		}
+	})
+	h.bounces[key] = timer
 }
 
 func (h *DebounceClusterHandler) handle(
-	ctx context.Context,
+	_ context.Context,
 	obj client.Object,
 	wq workqueue.TypedRateLimitingInterface[reconcile.Request],
 ) {
 	node := obj.(*talosv1alpha1.Node)
-	cluster := &talosv1alpha1.Cluster{}
-	err := h.Client.Get(
-		ctx,
-		client.ObjectKey{Name: node.Spec.ClusterRef, Namespace: node.Namespace},
-		cluster,
-	)
-	if err != nil {
-		return
-	}
-	h.add(cluster.Name, cluster.Namespace, time.AfterFunc(h.DebounceDuration, func() {
-		wq.Add(
-			reconcile.Request{
-				NamespacedName: client.ObjectKey{Name: cluster.Name, Namespace: cluster.Namespace},
-			},
-		)
-	}))
+	key := client.ObjectKey{Name: node.Spec.ClusterRef, Namespace: node.Namespace}
+	h.schedule(key, wq)
 }
 
 func (h *DebounceClusterHandler) Create(

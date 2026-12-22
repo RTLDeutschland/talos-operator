@@ -36,7 +36,6 @@ type ClusterReconciler struct {
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes,verbs=get;list;watch
-// +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes/status,verbs=get;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=create;update;patch;get;list;watch;delete
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
 // +kubebuilder:rbac:groups="events.k8s.io",resources=events,verbs=create;patch
@@ -147,8 +146,7 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(
 			&talosv1alpha1.Node{},
 			&handler.DebounceClusterHandler{
-				Client:           r.Client,
-				DebounceDuration: 2 * time.Second,
+				DebounceDuration: time.Second,
 			},
 		).
 		Named("cluster").

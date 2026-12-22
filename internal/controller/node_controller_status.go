@@ -249,7 +249,7 @@ func (r *NodeReconciler) reconcileNodeStatus(
 			Message: "Node configuration is out of sync",
 		})
 		updatedConfigCondition = true
-	} else {
+	} else { 
 		meta.SetStatusCondition(&node.Status.Conditions, metav1.Condition{
 			Type:    NodeConditionConfigInSync,
 			Status:  metav1.ConditionTrue,

@@ -92,6 +92,17 @@ func (r *ClusterReconciler) reconcileDownstreamSecrets(
 			CheckFn:              checkArgoCDSecret,
 			CreateUpdateSecretFn: r.mutateArgoCDSecret,
 		})
+	} else {
+		key := client.ObjectKey{
+			Name:      fmt.Sprintf("%s-%s-argocd-cluster", cluster.Name, cluster.Namespace),
+			Namespace: argoCDSecret.Namespace,
+		}
+		secret := &corev1.Secret{}
+		if err := r.Get(ctx, key, secret); err == nil {
+			if err := r.Delete(ctx, secret); err != nil && !apierrors.IsNotFound(err) {
+				return nil, fmt.Errorf("failed to delete ArgoCD secret: %w", err)
+			}
+		}
 	}
 
 	for _, sm := range secretMutators {

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Improved** cluster secret handling to validate the correctness of the provided secrets bundle.
 - **Fixed** etcd backup logic: do not attempt to run backups if the cluster is not bootstrapped.
 - **Fixed** accidental omission of removal of Node condition NeedsInitialUpdate during the upgrade process.
+- **Fixed** Argo CD secret logic to also remove the cluster secret when the feature is disabled.
 - **Updated** to age v1.4.0 (post-quantum). **You are strongly encouraged to regenerate your age identities.** Note: operator v1.1.0 should already have support for post-quantum, age 1.4.0 just defaults to it.
 - **Cleaned up** a bunch more code.
 

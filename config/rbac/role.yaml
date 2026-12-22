@@ -47,8 +47,16 @@ rules:
   - talos.rtl.de
   resources:
   - clusters/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - talos.rtl.de
+  resources:
   - nodes/status
   verbs:
   - get
   - patch
   - update
+  - watch

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"runtime"
+	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/events"
@@ -16,6 +17,7 @@ import (
 	. "github.com/RTLDeutschland/talos-operator/api/v1alpha1/constants"
 	iapi "github.com/RTLDeutschland/talos-operator/internal/api"
 	. "github.com/RTLDeutschland/talos-operator/internal/constants"
+	"github.com/RTLDeutschland/talos-operator/internal/handler"
 	"github.com/RTLDeutschland/talos-operator/internal/keyedmutex"
 	"github.com/RTLDeutschland/talos-operator/internal/logz"
 )
@@ -34,6 +36,7 @@ type ClusterReconciler struct {
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=clusters/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes,verbs=get;list;watch
+// +kubebuilder:rbac:groups=talos.rtl.de,resources=nodes/status,verbs=get;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=create;update;patch;get;list;watch;delete
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch
 // +kubebuilder:rbac:groups="events.k8s.io",resources=events,verbs=create;patch
@@ -141,6 +144,13 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&talosv1alpha1.Cluster{}).
+		Watches(
+			&talosv1alpha1.Node{},
+			&handler.DebounceClusterHandler{
+				Client:           r.Client,
+				DebounceDuration: 2 * time.Second,
+			},
+		).
 		Named("cluster").
 		Complete(r)
 }

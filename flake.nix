@@ -23,7 +23,7 @@
 
       n2cPkgs = nix2container.packages.${system};
 
-      vendorHash = "sha256-tGCSEmNY/LjDha2begGr2ZpjcHiquCSuV4+JjqjtWCE=";
+      vendorHash = "sha256-lQ6QHjg0CxijGzGIBfI14rfrwNFNie86X5c2tk1tU88=";
       #vendorHash = lib.fakeHash; # for updating go.mod
       version = lib.strings.trim (builtins.readFile ./VERSION);
 

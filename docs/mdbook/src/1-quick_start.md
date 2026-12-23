@@ -9,13 +9,13 @@ To install the operator:
 ```bash
 helm upgrade --install --create-namespace -n talos-operator-system \
   --set image.repository=git.sapphiccode.net/sapphiccode/talos-operator \
-  talos-operator oci://git.sapphiccode.net/sapphiccode/talos-operator/helm/talos-operator --version 1.2.0
+  talos-operator oci://git.sapphiccode.net/sapphiccode/talos-operator/helm/talos-operator --version 1.3.0-dev
 ```
 
 and to install kubectl-talos:
 
 ```bash
-nix shell github:rtldeutschland/talos-operator/v1.2.0#kubectl-talos # (will compile)
+nix shell github:rtldeutschland/talos-operator/v1.3.0-dev#kubectl-talos # (will compile)
 # OR
 mise use -g 'gh:RTLDeutschland/talos-operator[bin=kubectl-talos]'
 ```

@@ -90,7 +90,7 @@ bump-version VERSION:
 [group('release')]
 build-push-release:
     # print release reminders
-    rg -A4 'REMINDER\\(release\\)'
+    rg -A4 'REMINDER\(release\)' || true
 
     # build kubectl-talos
     mkdir -p dist
